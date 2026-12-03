@@ -1,0 +1,13 @@
+=== N02 断线重连 · Unity player 实测（2021.3.15f1c1 / WindowsPlayer）===
+参数：base=0.05s max=0.4s jitter=±20% attempts=10 grace=30s connectTimeout=150ms
+[PASS] T1 首连（异步 connect + 引擎帧驱动）  耗时 161 ms，第 3 帧
+[PASS] T2 真 FIN 断线检测（I/O 线程 EOF → 主线程队列）  检测延迟 18.2 ms
+[PASS] T3 退避递增与封顶（真实失败尝试）  调度延迟 41 / 120 / 187 / 337 / 389 ms（期望 50/100/200/400/400，±20%，同 seed 逐项可复现）；4 次真实失败尝试，每次另含连接耗时（超时 150 ms）
+[PASS] T4 恢复监听后自动重连成功  恢复监听后 17 ms 回到 Connected（未人工干预）
+[PASS] T5 切后台（OnApplicationPause）期间不重连  暂停 0.6s，尝试次数 6 → 6，状态 Reconnecting
+[PASS] T6 回前台立即重试（ForceRetryNow，不等退避）  恢复后第 1 帧发起尝试，33 ms 内重连成功
+[PASS] T7 timeScale=0（暂停菜单）下重连仍推进  timeScale=0 期间 deltaTime 观测为 0：True，尝试 7→8，83 ms 内重连成功
+[PASS] T8 重连成功后离线消息按序补发  服务端收到 [m1,m2,m3]
+
+汇总: 8 PASS / 0 FAIL（Unity 2021.3.15f1c1，WindowsPlayer）
+说明：退避参数压缩为 50ms 起、上限 400ms，测的是曲线形状与封顶；真实 1s→16s 序列见 ch15_reconnect/test-results/reconnect-client.txt
