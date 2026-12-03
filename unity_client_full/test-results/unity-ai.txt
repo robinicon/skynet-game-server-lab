@@ -1,0 +1,17 @@
+=== N09 怪物行为与自动挂机（Unity 客户端实测）===
+1000 怪 × 1000 tick：
+  FSM 显式状态机:        13.35 ms，每怪每 tick 13.4 ns
+  行为树每帧全树:        41.24 ms，每怪每 tick 41.2 ns
+  行为树 200ms 决策:     20.33 ms，每怪每 tick 20.3 ns
+  相对 FSM: 全树 3.1x，节流 1.5x
+  内存（10000 实例）: FSM 548 KB / BT(共享树) 1184 KB
+[PASS] N09 FSM/BT 基准
+
+自动挂机:
+  10s 挂机: 输入 535 条，状态路径 Seek → Engage → Stuck → Return → Seek → Engage
+  手动抢占: 0 帧内让出，2.02s 后自动恢复
+  卡住检测: 3.05s 进入 Stuck，脱困次数 1
+  断线: 断线前 Engage / 断线中 Engage / 恢复后 Engage
+  非法输入: 超距/冷却/超频 3 条全部拦截 PASS
+[PASS] N09 自动挂机
+

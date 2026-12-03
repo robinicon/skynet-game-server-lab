@@ -1,0 +1,28 @@
+=== N02 断线重连（编辑器内·逻辑层复跑，非 Unity 运行时实测）===
+真正的 Unity 运行时实测（MonoBehaviour + 引擎循环 + Windows player）见 ch15_reconnect/test-results/unity-reconnect-player.txt
+
+T1 指数退避（1s 起，±20% 抖动，上限 16s）:
+  attempt  1:    828 ms  (期望 1000 ±20%)
+  attempt  2:   2394 ms  (期望 2000 ±20%)
+  attempt  3:   3740 ms  (期望 4000 ±20%)
+  attempt  4:   6732 ms  (期望 8000 ±20%)
+  attempt  5:  15559 ms  (期望 16000 ±20%)
+  attempt  6:  15497 ms  (期望 16000 ±20%)
+  attempt  7:  16713 ms  (期望 16000 ±20%)
+  attempt  8:  19005 ms  (期望 16000 ±20%)
+  attempt  9:  13818 ms  (期望 16000 ±20%)
+  attempt 10:  13565 ms  (期望 16000 ±20%)
+[PASS] N02-T1 退避序列
+T2 状态迁移: Connecting → Connected → Reconnecting → Connected
+[PASS] N02-T2 状态机
+T3 补发: 未确认 3 条，顺序 [3,4,5]
+[PASS] N02-T3 补发顺序
+T4 去重: 首次 ack(4) 移除 2 条（累计确认 3、4），重复 ack 移除 0 条，剩余 [5]
+[PASS] N02-T4 重复 ack
+T5 上限: 状态 Suspended，退避次数 10，末次延迟 14912 ms
+[PASS] N02-T5 重试上限
+T6 宽限期: 30s 后状态 Expired（离线 30.5s）
+[PASS] N02-T6 宽限期
+T7 真实 TCP 回环: 首连消息 1 条，重连成功，重连耗时 101 ms，累计消息 2 条 -> PASS
+[PASS] N02-T7 真实重连
+

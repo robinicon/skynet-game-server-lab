@@ -43,6 +43,16 @@ ch12.log
 /unity_client_blog/
 /csdn_cover/
 
+# ===== Unity 工程（N02–N09 统一客户端）=====
+# 只入库工程本体：Assets / Packages / ProjectSettings（+ test-results 证据）。
+# Library、Build、obj 是编辑器缓存与打包产物（Build 单个 player 就 65 MB），一律不入库。
+/unity_client_full/Library/
+/unity_client_full/Build/
+/unity_client_full/obj/
+/unity_client_full/Logs/
+/unity_client_full/Temp/
+/unity_client_full/UserSettings/
+
 # ===== 开发残留（整理仓库时建议删除）=====
 Makefile.old
 **/old/
