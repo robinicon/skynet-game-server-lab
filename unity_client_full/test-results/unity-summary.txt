@@ -1,14 +1,14 @@
 === 系列客户端实测（Unity 2021.3 Editor 内运行·各篇逻辑层）===
 注：N02 另有真 player 运行时实测，见 ch15_reconnect/test-results/unity-reconnect-player.txt
-运行时间: 2026-12-03 20:16:36
+运行时间: 2026-12-03 20:39:02
 
-N02 重连: 首连消息 1 条，重连成功，重连耗时 101 ms，累计消息 2 条 -> PASS
-N03 客户端 AOI: 九宫格 0.25 us vs 全量 16.84 us，降 98.5%
+N02 重连: 首连消息 1 条，重连成功，重连耗时 96 ms，累计消息 2 条 -> PASS
+N03 客户端 AOI: 九宫格 0.73 us vs 全量 29.12 us，降 97.5%
 N04 预测: 首帧 0 ms vs 200 ms；和解位移 0.000 vs 错误基准 0.400
 N05 插值: 5Hz/10Hz 方差下降约百倍（详见 unity-interpolation.txt）
-N06 GC: 数组池省 52.4%；主线程路由 5000 条额外 640.0 KB
-N07 ECS: 1000 实体 SoA 6.63 ms vs OO 5.38 ms；内存 332.0 KB vs 908.0 KB
+N06 GC: 数组池省 50.6%；主线程路由 5000 条额外 596.0 KB
+N07 ECS: 1000 实体 SoA 9.33 ms vs OO 5.61 ms；内存 332.0 KB vs 904.0 KB
 N08 实例矩阵: class 19200.0 KB vs struct 0.0 KB
-N09 AI: FSM 13.35 ms vs BT 全树 41.24 ms vs 节流 20.33 ms（1000 怪 × 1000 tick）
+N09 AI: FSM 12.66 ms vs BT 全树 43.67 ms vs 节流 16.60 ms（1000 怪 × 1000 tick）
 
 通过: 15  失败: 0

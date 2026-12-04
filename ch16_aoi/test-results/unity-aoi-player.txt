@@ -1,0 +1,12 @@
+=== N03 客户端 AOI · Unity player 实测（2021.3.15f1c1 / WindowsPlayer）===
+参数：cell=50 viewRadius=100 快照=全量位置（服务端已裁剪） 客户端按半径算格范围
+[PASS] T1 首帧快照：引擎内 AOI 结果与全量遍历一致  可见 14（全量算 14），扫 25 格（半径 100 / 格 50 → 5×5）
+[PASS] T2 视野变化只传差量（enter/leave 与集合差一致）  客户端 enter 3 / leave 6，本地算 enter 3 / leave 6，可见 11
+[PASS] T3 1000 实体单帧 AOI 成本  应用 60/60 帧（丢 0），P50 130 us / P99 908 us，占 60fps 预算 5.4%（P99）
+[PASS] T4 积压时丢旧帧、只应用最新帧  收到 10 帧，应用 2 帧，丢弃 8 帧，最后应用帧号 72（最新 72）
+[PASS] T5 切后台冻结果、回前台立即应用最新帧  暂停期间应用帧数 2 未变（发来 5 帧）；回前台第 1 帧追上帧号 77
+[PASS] T6 enter/leave 驱动真实对象池（SetActive 复用）  池内活跃 9（可见 9），峰值 14，累计新建 GameObject 14（复用后新建数 ≤ 峰值）
+接收器：解析错误 0，最后错误 []
+
+汇总: 6 PASS / 0 FAIL（Unity 2021.3.15f1c1，WindowsPlayer）
+说明：AOI 单帧成本含「每帧重建 1000 实体索引 + 查询 + 差量 + 池切换」；逻辑层逐项一致性与耗时见 ch16_aoi/test-results/aoi-client.txt

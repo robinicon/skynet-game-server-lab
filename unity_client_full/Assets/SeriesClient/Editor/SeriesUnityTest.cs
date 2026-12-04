@@ -221,59 +221,79 @@ namespace SeriesClient.Editor
         private static void RunN03()
         {
             List<string> L = new List<string>();
-            L.Add("=== N03 客户端 AOI 裁剪（Unity 客户端实测）===");
+            L.Add("=== N03 客户端 AOI 裁剪（编辑器内·逻辑层复跑，非 Unity 运行时实测）===");
+            L.Add("真正的 Unity 运行时实测（MonoBehaviour + 引擎循环 + 真 TCP 快照流 + Windows player）见 ch16_aoi/test-results/unity-aoi-player.txt");
+            L.Add("");
 
             const int Count = 1000;
             System.Random rng = new System.Random(42);
-            Vector2[] pos = new Vector2[Count];
+            Aoi.Vec2[] pos = new Aoi.Vec2[Count];
             for (int i = 0; i < Count; i++)
-                pos[i] = new Vector2(rng.Next(0, 2000), rng.Next(0, 2000));
+                pos[i] = new Aoi.Vec2(rng.Next(0, 2000), rng.Next(0, 2000));
 
-            AoiGrid grid = new AoiGrid(50f);
-            for (int i = 0; i < Count; i++) grid.Insert(i, pos[i]);
+            Aoi.AoiGrid grid = new Aoi.AoiGrid(50f);
+            grid.Rebuild(pos, Count);
 
             List<int> result = new List<int>(64);
-            Vector2 center = new Vector2(1000f, 1000f);
+            List<int> naive = new List<int>(64);
+            Aoi.Vec2 center = new Aoi.Vec2(1000f, 1000f);
 
             // 预热
-            for (int i = 0; i < 50; i++) { grid.Query(center, result); grid.QueryNaive(center, 100f, pos, result); }
+            for (int i = 0; i < 50; i++)
+            {
+                grid.Query(center, 100f, pos, result);
+                Aoi.AoiGrid.QueryNaive(center, 100f, pos, Count, naive);
+            }
+
+            // 正确性：九宫格必须与全量遍历逐项相同
+            bool same = true;
+            for (int t = 0; t < 50; t++)
+            {
+                Aoi.Vec2 c = new Aoi.Vec2(900f + t * 4f, 1000f);
+                grid.Query(c, 100f, pos, result);
+                Aoi.AoiGrid.QueryNaive(c, 100f, pos, Count, naive);
+                if (result.Count != naive.Count) { same = false; break; }
+                HashSet<int> sa = new HashSet<int>(result);
+                for (int i = 0; i < naive.Count; i++) if (!sa.Contains(naive[i])) { same = false; break; }
+            }
+            L.Add(string.Format("结果一致性（50 个中心，r=100）：{0}", same ? "逐项相同" : "不一致"));
 
             int gridVisible = 0;
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < 1000; i++)
             {
-                center.x = 900f + (i % 200);
-                gridVisible += grid.Query(center, result);
+                center.X = 900f + (i % 200);
+                gridVisible += grid.Query(center, 100f, pos, result);
             }
             sw.Stop();
-            double gridUs = sw.Elapsed.TotalMilliseconds * 1000f / 1000f;
+            double gridUs = sw.Elapsed.TotalMilliseconds * 1000.0 / 1000.0;
 
             int naiveVisible = 0;
             sw.Restart();
             for (int i = 0; i < 1000; i++)
             {
-                center.x = 900f + (i % 200);
-                naiveVisible += grid.QueryNaive(center, 100f, pos, result);
+                center.X = 900f + (i % 200);
+                naiveVisible += Aoi.AoiGrid.QueryNaive(center, 100f, pos, Count, naive);
             }
             sw.Stop();
-            double naiveUs = sw.Elapsed.TotalMilliseconds * 1000f / 1000f;
+            double naiveUs = sw.Elapsed.TotalMilliseconds * 1000.0 / 1000.0;
 
-            L.Add(string.Format("1000 实体，视野半径 100，格子 50："));
+            L.Add("1000 实体，视野半径 100，格子 50（扫 5x5=25 格）：");
             L.Add(string.Format("  九宫格查询: 平均 {0:F2} us/次，平均可见 {1:F1}", gridUs, gridVisible / 1000f));
             L.Add(string.Format("  全量遍历:   平均 {0:F2} us/次，平均可见 {1:F1}", naiveUs, naiveVisible / 1000f));
             L.Add(string.Format("  耗时下降:   {0:F1}%", (1 - gridUs / naiveUs) * 100f));
-            bool ok = gridUs < naiveUs;
+            bool ok = same && gridUs < naiveUs;
 
             HashSet<int> prev = new HashSet<int>();
             List<int> enter = new List<int>(32);
             List<int> leave = new List<int>(32);
-            center = new Vector2(1000f, 1000f);
-            grid.Query(center, result);
-            AoiGrid.Diff(prev, result, enter, leave);
+            center = new Aoi.Vec2(1000f, 1000f);
+            grid.Query(center, 100f, pos, result);
+            Aoi.AoiGrid.Diff(prev, result, enter, leave);
             int enter0 = enter.Count;
-            center = new Vector2(1100f, 1000f);
-            grid.Query(center, result);
-            AoiGrid.Diff(prev, result, enter, leave);
+            center = new Aoi.Vec2(1100f, 1000f);
+            grid.Query(center, 100f, pos, result);
+            Aoi.AoiGrid.Diff(prev, result, enter, leave);
             L.Add(string.Format("  差量: 首帧 enter {0}，移动 100 单位后 enter {1} / leave {2}", enter0, enter.Count, leave.Count));
             Check("N03 客户端 AOI", ok, L);
 
