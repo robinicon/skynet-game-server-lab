@@ -1,0 +1,6 @@
+=== N06 高频收发 GC（Unity Editor 实测）===
+20000 次组包：数组池 1288.0 KB / 朴素 new 2320.0 KB / 节省 44.5%
+路由派发 5000 条：MainThread=true 600.0 KB / MainThread=false 0.0 KB
+说明: 主线程派发每条消息会捕获一个闭包入队，这是声明式路由的隐性成本。
+[PASS] N06 GC 与路由分配
+

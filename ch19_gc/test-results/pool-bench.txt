@@ -1,0 +1,81 @@
+=== T1: new + initial state ===
+  PASS  T1.1 size=0
+  PASS  T1.2 created=0
+  PASS  T1.3 max=16
+=== T2: get on empty pool triggers factory ===
+  PASS  T2.1 object not nil
+  PASS  T2.2 created=1
+  PASS  T2.3 borrowed=1
+=== T3: put returns object to pool ===
+  PASS  T3.1 put ok
+  PASS  T3.2 size=1
+  PASS  T3.3 borrowed=0
+=== T4: reuse returns the same object ===
+  PASS  T4.1 same object reused
+  PASS  T4.2 reused=1
+  PASS  T4.3 created still 1
+=== T5: reset clears state ===
+  PASS  T5.1 state written
+  PASS  T5.2 reset cleared session
+  PASS  T5.3 reset cleared payload
+=== T6: prewarm ===
+  PASS  T6.1 size=10
+  PASS  T6.2 created=10
+  PASS  T6.3 borrowed=0 (预热不入借出计数)
+=== T7: pool full — put must not block ===
+  PASS  T7.1 size=2 (full)
+  PASS  T7.2 put rejected when full
+  PASS  T7.3 error is ERR_POOL_FULL
+  PASS  T7.4 discarded=1
+  PASS  T7.5 size stays 2
+=== T8: pool full — get still works (never blocks) ===
+  PASS  T8.1 get returns object
+  PASS  T8.2 created=3 (fell back to factory)
+=== T9: double-free detection ===
+  PASS  T9.1 second put rejected
+  PASS  T9.2 error is ERR_DOUBLE_FREE
+  PASS  T9.3 rejected_double=1
+  PASS  T9.4 size unchanged (no duplicate)
+=== T10: foreign object detection ===
+  PASS  T10.1 cross-pool put rejected
+  PASS  T10.2 error is ERR_FOREIGN_OBJECT
+  PASS  T10.3 rejected_foreign=1
+=== T11: reset failure must not poison the pool ===
+  PASS  T11.1 put rejected
+  PASS  T11.2 error is ERR_RESET_FAILED
+  PASS  T11.3 size=0 (dirty object not stored)
+  PASS  T11.4 reset_failed=1
+=== T12: clear ===
+  PASS  T12.1 cleared 8
+  PASS  T12.2 size=0
+=== T13: stats field completeness ===
+  PASS  T13.1 all fields present
+=== T14: borrowed / peak ===
+  PASS  T14.1 borrowed=5
+  PASS  T14.2 borrowed=2
+  PASS  T14.3 peak=5
+=== T15: multiple pools are isolated ===
+  PASS  T15.1 pa size=3
+  PASS  T15.2 pb size=2
+  PASS  T15.3 pc size=1
+  PASS  T15.4 packet obj has cmd field
+  PASS  T15.5 aoi obj has neighbors field
+  PASS  T15.6 pa size=2 after get
+  PASS  T15.7 pb size=1 after get
+=== T16: borrowed-but-never-returned objects are GC-able ===
+  PASS  T16.1 heap growth < 512KB
+  PASS  T16.2 leaked borrow count visible
+=== T17: reuse_rate ===
+  PASS  T17.1 reuse_rate in (0,1)
+  PASS  T17.2 reused=10
+  PASS  T17.3 created=4 (only prewarm)
+=== T18: 10000-iteration stability ===
+  PASS  T18.1 no error, acc > 0
+  PASS  T18.2 size stable at prewarm(16)
+  PASS  T18.3 borrowed back to 0
+  PASS  T18.4 no rejected/discarded
+  PASS  T18.5 created <= prewarm+peak
+
+  Subtotal: 59 PASS, 0 FAIL
+
+=== TOTAL: 59 PASS, 0 FAIL ===

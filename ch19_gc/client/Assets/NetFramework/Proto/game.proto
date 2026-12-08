@@ -1,0 +1,30 @@
+syntax = "proto3";
+package GameProto;
+option csharp_namespace = "GameProto";
+
+message LoginReq {
+  string account = 1;
+  string password = 2;
+}
+
+message PlayerInfo {
+  int32 player_id = 1;
+  string nick_name = 2;
+  int32 level = 3;
+}
+
+message LoginResp {
+  int32 result = 1;
+  string message = 2;
+  PlayerInfo player = 3;
+}
+
+message EchoReq {
+  string text = 1;
+  int32 seq = 2;
+}
+
+message EchoResp {
+  string text = 1;
+  int32 seq = 2;
+}
