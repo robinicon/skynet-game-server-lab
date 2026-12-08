@@ -73,10 +73,10 @@ namespace UnityNetFramework.Editor
                 }
             }, ref pass, ref fail);
 
-            // U3 粘包：20 条帧一次发出，服务端回 20 条
+            // U3 粘包 + 半包：20 条帧一次发出（粘包），再单独发 1 条拆成两次（半包），应回 21 条
             var echoHandler = new Handler();
             MessageRouter.Instance.Register(echoHandler);
-            Check("U3 粘包 20 条一次发出并全部回包", delegate {
+            Check("U3 粘包 20 条 + 半包 1 条（拆两次发出）全部回包", delegate {
                 using (var client = new NetClient(new TcpTransport()))
                 {
                     client.Connect("127.0.0.1", 9000);
@@ -87,10 +87,23 @@ namespace UnityNetFramework.Editor
                         byte[] body = new EchoReq { Text = "unity_batch", Seq = i }.ToByteArray();
                         total += PacketCodec.Encode(1003, body, new Span<byte>(batch, total, batch.Length - total));
                     }
-                    client.SendRaw(batch, 0, total);
-                    WaitUntil(delegate { return echoHandler.EchoCount >= 20; }, 5000);
+                    client.SendRaw(batch, 0, total);      // 20 条挤在一个 write 里
+
+                    // 帧格式固定，先算出这一条的总长，再从中间切断分两次写
+                    byte[] body2 = new EchoReq { Text = "unity_half", Seq = 20 }.ToByteArray();
+                    byte[] frame2 = new byte[256];
+                    int len2 = PacketCodec.Encode(1003, body2, new Span<byte>(frame2, 0, frame2.Length));
+                    int cut = 5;                          // 5B：长度前缀 + 协议号 + body 长度都没发全
+                    client.SendRaw(frame2, 0, cut);
+                    Thread.Sleep(200);                     // 让服务端先收到半截
+                    client.SendRaw(frame2, cut, len2 - cut);
+
+                    WaitUntil(delegate { return echoHandler.EchoCount >= 21; }, 6000);
+                    Thread.Sleep(300);                     // 再等一会，确认没有多解出来的脏包
                     MainThreadDispatcher.Instance.Pump();
-                    return echoHandler.EchoCount >= 20;
+                    Report.AppendLine(string.Format("   粘包 20 条 + 半包第 1 条分 2 次发（{0}B / {1}B）：回包 {2} 条",
+                        cut, len2 - cut, echoHandler.EchoCount));
+                    return echoHandler.EchoCount == 21;
                 }
             }, ref pass, ref fail);
 

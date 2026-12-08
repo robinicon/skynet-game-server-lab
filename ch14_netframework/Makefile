@@ -11,7 +11,7 @@
 #   make gen-proto   — 生成 C# 协议代码到 Unity Assets
 #   make server      — 启动 skynet 服务端（阻塞，需另开一个终端）
 #   make test        — Unity batchmode 端到端测试（真实连服务端），结果写 test-results/unity-e2e.txt
-#   make test-ws     — Python WebSocket 协议测试
+#   make test-ws     — Python WebSocket 协议测试（纯标准库，python3 即可，无需装包）
 #   make stop        — 停掉 9000/9001 上的服务端
 #   make verify      — 一键：检查服务端 + 跑全部测试
 #
@@ -23,6 +23,7 @@
 WIN_ROOT ?= C:/workspaces/bookskynet/ch14_netframework
 MNT_ROOT ?= /mnt/c/workspaces/bookskynet/ch14_netframework
 UNITY    ?= /mnt/c/Program Files/Unity/Hub/Editor/2021.3.15f1c1/Editor/Unity.exe
+PYTHON   ?= python3
 
 PROJ := $(WIN_ROOT)/client
 RES  := $(WIN_ROOT)/test-results
@@ -43,10 +44,10 @@ test:
 	  -executeMethod UnityNetFramework.Editor.NetFrameworkUnityTest.Run
 
 test-ws:
-	python tools/ws_test.py
+	@$(PYTHON) tools/ws_test.py
 
 stop:
-	@pkill -f "skynet conf/skynet.conf" 2>/dev/null && echo "已停止服务端" || echo "服务端未运行"
+	@pkill -f '[s]kynet conf/skynet\.conf' 2>/dev/null && echo "已停止服务端" || echo "服务端未运行"
 
 verify:
 	@ss -tln 2>/dev/null | grep -q ':9000' || (echo "服务端未启动，请先 make server"; exit 1)
