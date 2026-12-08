@@ -66,3 +66,9 @@ client/ 已从 .NET 8 控制台工程改造为真正的 Unity 2021.3.15f1c1 工�
 本文件保留的是改造前的 .NET 8 基准数据（历史记录，仍为真实运行）；
 当前博客引用的数据以 unity-e2e.txt 为准：Unity 内 4 PASS / 0 FAIL，
 GC 数组池 1124.0 KB vs 朴素 1604.0 KB（省 29.9%）。
+
+--- 2026-12-08 补充（口径已换，本文件仅作历史记录）---
+上面的 KB 口径（GetAllocatedBytesForCurrentThread）在 Unity Mono 下不成立，
+已改为 gen0 GC 次数口径；当前数值见 unity-e2e.txt：
+数组池 15/16 次 gen0 vs 朴素 new 21/22 次（每 GC 6667/6250 vs 4762/4545 次编解码）。
+U3 现在一次跑完粘包 20 条 + 半包 1 条（5B/17B 两次发），回 21 条。
