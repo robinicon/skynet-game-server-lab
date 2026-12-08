@@ -12,6 +12,10 @@
 #   make player    — 打 StandaloneWindows64 player 并跑同一用例，结果写 test-results/unity-gc-player.txt
 #   make clean     — 清掉编辑器缓存与产物（不删入库的 test-results）
 #
+# 连跑留档：结果文件名可以覆盖，跑几次就留几份
+#   make unity-gc GC_OUT=$(RES)/unity-gc-run2.txt
+#   make player   PL_OUT=$(RES)/unity-gc-player-run2.txt
+#
 # 注意：Unity.exe 是 Windows 程序，-projectPath / -results 必须给 C:/ 形式的 Windows 路径；
 # 而 Unity.exe 自身要从 /mnt/c 进，所以下面 Windows 路径与 WSL 路径各留一份。
 
@@ -26,6 +30,10 @@ RES      := $(WIN_ROOT)/test-results
 MNT_ROOT ?= /mnt/c/workspaces/bookskynet/ch19_gc
 UNITY    ?= /mnt/c/Program Files/Unity/Hub/Editor/2021.3.15f1c1/Editor/Unity.exe
 
+# 结果文件（可覆盖，用于连跑留档）
+GC_OUT ?= $(RES)/unity-gc.txt
+PL_OUT ?= $(RES)/unity-gc-player.txt
+
 test:
 	cd $(MNT_ROOT)/server && ../../skynet/skynet conf/skynet.conf > ../test-results/pool-bench.txt 2>&1; \
 	  echo "exit=$$?"; tail -2 ../test-results/pool-bench.txt
@@ -35,7 +43,7 @@ unity-gc:
 	  -projectPath "$(PROJ)" \
 	  -logFile "$(RES)/unity-gc.log" \
 	  -executeMethod SeriesClient.Editor.N06GcRunner.RunBatch \
-	  -results "$(RES)/unity-gc.txt"
+	  -results "$(GC_OUT)"
 
 player:
 	"$(UNITY)" -batchmode -quit -nographics \
@@ -44,7 +52,7 @@ player:
 	  -logFile "$(RES)/build-n06.log"
 	"$(MNT_ROOT)/client/Build/N06Gc/N06Gc.exe" -batchmode -nographics \
 	  -logFile "$(RES)/run-n06.log" \
-	  -results "$(RES)/unity-gc-player.txt"
+	  -results "$(PL_OUT)"
 
 clean:
 	rm -rf client/Library client/Temp client/obj client/Build

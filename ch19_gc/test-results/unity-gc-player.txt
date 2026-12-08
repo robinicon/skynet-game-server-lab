@@ -1,13 +1,13 @@
 === N06 高频收发 GC · Unity player 实测（2021.3.15f1c1 / WindowsPlayer）===
 参数：组包 100000 次（1003 EchoReq）、路由派发 100000 条
-组包 100000 次（每帧 41 B，帧数据合计 4003.9 KB）：数组池 gen0 GC 228 次 / 朴素 new 312 次
-  每触发一次 GC 容纳的组包次数：数组池 439 帧 / 朴素 new 321 帧
-  耗时：数组池 59 ms / 朴素 new 66 ms
-路由派发 100000 条：MainThread=true gen0 GC 289 次 / MainThread=false 0 次
-  耗时：MainThread=true 58 ms / MainThread=false 3 ms
+组包 100000 次（每帧 41 B，帧数据合计 4003.9 KB）：数组池 gen0 GC 225 次 / 朴素 new 309 次
+  每触发一次 GC 容纳的组包次数：数组池 444 帧 / 朴素 new 324 帧
+  耗时：数组池 105 ms / 朴素 new 168 ms
+路由派发 100000 条：MainThread=true gen0 GC 286 次 / MainThread=false 0 次
+  耗时：MainThread=true 143 ms / MainThread=false 6 ms
 说明: 主线程派发每条消息都会捕获一个闭包入队，这是声明式路由的隐性成本——后台线程直接回调则一次 GC 都不触发。
-[PASS] T1 数组池把 gen0 GC 次数压得更低  数组池 228 次 / 朴素 new 312 次（每 GC 321 帧 → 439 帧）
-[PASS] T2 主线程派发生成闭包必然触发 GC、后台直接分发不触发  MainThread=true 289 次 / MainThread=false 0 次
+[PASS] T1 数组池把 gen0 GC 次数压得更低  数组池 225 次 / 朴素 new 309 次（每 GC 324 帧 → 444 帧）
+[PASS] T2 主线程派发生成闭包必然触发 GC、后台直接分发不触发  MainThread=true 286 次 / MainThread=false 0 次
 
 汇总: 2 PASS / 0 FAIL（Unity 2021.3.15f1c1 / WindowsPlayer）
 说明：本文件是 player 内实测；Editor 内同一用例见 ch19_gc/test-results/unity-gc.txt，两份共用同一份 N06GcCase.cs
