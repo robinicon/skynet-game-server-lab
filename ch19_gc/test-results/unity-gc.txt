@@ -1,6 +1,12 @@
 === N06 高频收发 GC（Unity Editor 实测）===
-20000 次组包：数组池 1288.0 KB / 朴素 new 2320.0 KB / 节省 44.5%
-路由派发 5000 条：MainThread=true 600.0 KB / MainThread=false 0.0 KB
-说明: 主线程派发每条消息会捕获一个闭包入队，这是声明式路由的隐性成本。
-[PASS] N06 GC 与路由分配
+参数：组包 100000 次（1003 EchoReq）、路由派发 100000 条
+组包 100000 次（每帧 41 B，帧数据合计 4003.9 KB）：数组池 gen0 GC 17 次 / 朴素 new 24 次
+  每触发一次 GC 容纳的组包次数：数组池 5882 帧 / 朴素 new 4167 帧
+  耗时：数组池 78 ms / 朴素 new 96 ms
+路由派发 100000 条：MainThread=true gen0 GC 22 次 / MainThread=false 0 次
+  耗时：MainThread=true 65 ms / MainThread=false 3 ms
+说明: 主线程派发每条消息都会捕获一个闭包入队，这是声明式路由的隐性成本——后台线程直接回调则一次 GC 都不触发。
+[PASS] T1 数组池把 gen0 GC 次数压得更低  数组池 17 次 / 朴素 new 24 次（每 GC 4167 帧 → 5882 帧）
+[PASS] T2 主线程派发生成闭包必然触发 GC、后台直接分发不触发  MainThread=true 22 次 / MainThread=false 0 次
 
+汇总: 2 PASS / 0 FAIL（Unity 2021.3.15f1c1）

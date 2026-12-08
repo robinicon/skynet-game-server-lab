@@ -56,13 +56,13 @@ namespace SeriesClient.Gc
             N06GcCase.Result r = N06GcCase.Run();
             foreach (string line in N06GcCase.Lines(r)) _lines.Add(line);
 
-            Check("T1 数组池组包分配低于朴素 new（省 ≥20%）", N06GcCase.PackOptimized(r),
-                string.Format("pooled={0:F1} KB / naive={1:F1} KB / 省 {2:F1}%",
-                    r.PooledBytes / 1024f, r.NaiveBytes / 1024f, N06GcCase.SavePercent(r)));
+            Check("T1 数组池把 gen0 GC 次数压得更低", N06GcCase.PackOptimized(r),
+                string.Format("数组池 {0} 次 / 朴素 new {1} 次（每 GC {2} → {3}）",
+                    r.PackedGen0, r.NaiveGen0, N06GcCase.FramesPerGc(r.NaiveGen0), N06GcCase.FramesPerGc(r.PackedGen0)));
 
-            Check("T2 主线程派发有额外分配、后台派发无（闭包入队成本可见）", N06GcCase.RouteCostVisible(r),
-                string.Format("main={0:F1} KB / background={1:F1} KB（{2:F0} B/条）",
-                    r.MainThreadBytes / 1024f, r.BackgroundBytes / 1024f, N06GcCase.BackgroundBytesPerMsg(r)));
+            Check("T2 主线程派发生成闭包必然触发 GC、后台直接分发不触发", N06GcCase.RouteCostVisible(r),
+                string.Format("MainThread=true {0} 次 / MainThread=false {1} 次",
+                    r.MainGen0, r.BackgroundGen0));
 
             Finish();
         }
