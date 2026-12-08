@@ -6,18 +6,26 @@
 #   proto/    → .proto 协议定义
 #   tools/    → protoc + WebSocket 测试脚本
 #
-# 用法：
+# 用法（在 WSL 里执行：make 在 Git Bash 里没有，Unity 与 skynet 都在 Windows 侧）：
+#   cd /mnt/c/workspaces/bookskynet/ch14_netframework
 #   make gen-proto   — 生成 C# 协议代码到 Unity Assets
-#   make server      — 启动 skynet 服务端（WSL，需另开终端）
-#   make test        — Unity batchmode 端到端测试（真实连服务端）
+#   make server      — 启动 skynet 服务端（阻塞，需另开一个终端）
+#   make test        — Unity batchmode 端到端测试（真实连服务端），结果写 test-results/unity-e2e.txt
 #   make test-ws     — Python WebSocket 协议测试
-#   make stop        — 停止服务端
+#   make stop        — 停掉 9000/9001 上的服务端
 #   make verify      — 一键：检查服务端 + 跑全部测试
+#
+# 注意：Unity.exe 是 Windows 程序，-projectPath 必须给 C:/ 形式的 Windows 路径；
+# 而 Unity.exe 自身要从 /mnt/c 进，所以下面 Windows 路径与 WSL 路径各留一份。
 
 .PHONY: gen-proto server test test-ws stop verify clean
 
-UNITY := /c/Program Files/Unity/Hub/Editor/2021.3.15f1c1/Editor/Unity.exe
-SERVER_PID := $(shell wsl -e sh -c "ss -tlnp 2>/dev/null | grep 9000" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
+WIN_ROOT ?= C:/workspaces/bookskynet/ch14_netframework
+MNT_ROOT ?= /mnt/c/workspaces/bookskynet/ch14_netframework
+UNITY    ?= /mnt/c/Program Files/Unity/Hub/Editor/2021.3.15f1c1/Editor/Unity.exe
+
+PROJ := $(WIN_ROOT)/client
+RES  := $(WIN_ROOT)/test-results
 
 gen-proto:
 	@mkdir -p client/Assets/NetFramework/Proto/Generated
@@ -26,23 +34,22 @@ gen-proto:
 
 server:
 	@echo "启动 skynet 服务端（TCP 9000 + WS 9001）..."
-	wsl -e sh -c "cd /mnt/c/workspaces/bookskynet/ch14_netframework/server && exec ../../skynet/skynet conf/skynet.conf"
+	cd $(MNT_ROOT)/server && exec ../../skynet/skynet conf/skynet.conf
 
 test:
 	"$(UNITY)" -batchmode -quit -nographics \
-	  -projectPath "C:/workspaces/bookskynet/ch14_netframework/client" \
-	  -logFile "C:/workspaces/bookskynet/ch14_netframework/test-results/unity-compile.log" \
+	  -projectPath "$(PROJ)" \
+	  -logFile "$(RES)/unity-compile.log" \
 	  -executeMethod UnityNetFramework.Editor.NetFrameworkUnityTest.Run
 
 test-ws:
 	python tools/ws_test.py
 
 stop:
-	@if [ -n "$(SERVER_PID)" ]; then wsl -e sh -c "kill -9 $(SERVER_PID)"; echo "已停止 pid=$(SERVER_PID)"; else echo "服务端未运行"; fi
+	@pkill -f "skynet conf/skynet.conf" 2>/dev/null && echo "已停止服务端" || echo "服务端未运行"
 
 verify:
-	@echo "=== 检查服务端 ==="
-	@wsl -e sh -c "ss -tlnp 2>/dev/null | grep 9000" || (echo "服务端未启动，请先 make server"; exit 1)
+	@ss -tln 2>/dev/null | grep -q ':9000' || (echo "服务端未启动，请先 make server"; exit 1)
 	$(MAKE) test
 	$(MAKE) test-ws
 
