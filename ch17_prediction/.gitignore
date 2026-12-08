@@ -1,0 +1,16 @@
+# Unity 生成产物
+client/Library/
+client/Temp/
+client/Logs/
+client/UserSettings/
+client/obj/
+client/Build/
+client/Bin/
+
+# .NET 基准工程编译产物
+bench/Bin/
+bench/obj/
+
+# Python 缓存
+__pycache__/
+*.pyc
