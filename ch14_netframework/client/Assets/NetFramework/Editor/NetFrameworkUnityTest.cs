@@ -95,12 +95,12 @@ namespace UnityNetFramework.Editor
             }, ref pass, ref fail);
 
             // U4 GC：同一段编解码逻辑，数组池 vs 朴素 new
-            Check("U4 数组池分配内存低于朴素 new（Unity Profiler 实测）", delegate {
-                const int N = 20000;
-                long pooled = MeasureGc(N, true);
-                long naive = MeasureGc(N, false);
-                Report.AppendLine(string.Format("   数组池: {0:F1} KB / 朴素: {1:F1} KB / 节省: {2:F1}%",
-                    pooled / 1024.0, naive / 1024.0, (1 - (double)pooled / naive) * 100));
+            Check("U4 数组池把 gen0 GC 次数压得更低", delegate {
+                const int N = 100000;
+                int pooled = CountGen0(N, true);
+                int naive = CountGen0(N, false);
+                Report.AppendLine(string.Format("   数组池: gen0 GC {0} 次 / 朴素 new: {1} 次（每 GC {2:F0} 帧 → {3:F0} 帧，共 {4} 次编解码）",
+                    pooled, naive, (double)N / naive, (double)N / pooled, N));
                 return pooled < naive;
             }, ref pass, ref fail);
 
@@ -119,40 +119,30 @@ namespace UnityNetFramework.Editor
                 throw new Exception("Unity 端到端测试失败 " + fail + " 项，详见 " + outPath);
         }
 
-        private static long MeasureGc(int n, bool pooled)
+        private static int CountGen0(int n, bool pooled)
         {
-            for (int i = 0; i < 100; i++)
+            Action step = delegate
             {
-                byte[] b = new EchoReq { Text = "warm", Seq = i }.ToByteArray();
-                byte[] f = new byte[PacketCodec.TotalHeaderSize + b.Length];
-                PacketCodec.Encode(1003, b, f);
-            }
-            // Unity Mono 上 GC.GetAllocatedBytesForCurrentThread() 恒返回 0，
-            // Profiler.GetTotalAllocatedMemoryLong() 在 Editor 里也几乎不动。
-            // 这里用"分批强制 GC + 托管堆增量"：每批足够小，保证批内不触发 GC，
-            // 于是 GetTotalMemory(false) 的差值就是该批真实分配量，跨批累加。
-            const int batchSize = 500;
-            long total = 0;
-            int batches = n / batchSize;
-            for (int b = 0; b < batches; b++)
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-                long before = GC.GetTotalMemory(false);
-                for (int i = 0; i < batchSize; i++)
-                {
-                    byte[] body = new EchoReq { Text = "gc-test", Seq = i }.ToByteArray();
-                    int size = PacketCodec.TotalHeaderSize + body.Length;
-                    byte[] frame = pooled ? ByteBufferPool.Rent(size) : new byte[size];
-                    PacketCodec.Encode(1003, body, new Span<byte>(frame, 0, size));
-                    if (pooled) ByteBufferPool.Return(frame);
-                    GC.KeepAlive(frame);
-                }
-                long after = GC.GetTotalMemory(false);
-                if (after > before) total += after - before;
-            }
-            return total;
+                byte[] body = new EchoReq { Text = "gc-test", Seq = 1 }.ToByteArray();
+                int size = PacketCodec.TotalHeaderSize + body.Length;
+                byte[] frame = pooled ? ByteBufferPool.Rent(size) : new byte[size];
+                PacketCodec.Encode(1003, body, new Span<byte>(frame, 0, size));
+                if (pooled) ByteBufferPool.Return(frame);
+                GC.KeepAlive(frame);
+            };
+
+            for (int i = 0; i < 200; i++) step();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            // 为什么不用"分配字节"：Unity 2021.3 的 Mono 上 GetAllocatedBytesForCurrentThread()
+            // 恒返回 0、GetTotalAllocatedBytes() 不存在、AppDomain 分配监控 NotImplemented，
+            // 只剩 GetTotalMemory(false)，而它按段增长（写 2 MB 只报 409 KB，分小批累加又高报）。
+            // 唯一稳定可复现的是 gen0 GC 次数——而这正是卡顿的来源。
+            int before = GC.CollectionCount(0);
+            for (int i = 0; i < n; i++) step();
+            return GC.CollectionCount(0) - before;
         }
 
         private static void WaitUntil(Func<bool> condition, int timeoutMs)
