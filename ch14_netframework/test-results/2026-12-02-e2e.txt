@@ -1,0 +1,68 @@
+=== p03-netframework 端到端测试（真实 skynet 服务端）===
+运行时间：2026-12-02 21:39 (GMT+8)
+环境：Windows 11 / .NET 8.0.428 / WSL Ubuntu 22.04 / skynet (Lua 5.4)
+服务端：skynet 进程 pid=640，监听 0.0.0.0:9000
+客户端：p03-client (net8.0)
+
+[连接] 127.0.0.1:9000 成功
+
+[T1] T1 登录协议双向互通
+   PASS
+
+[T2] T2 粘包（连发 20 条）
+   PASS
+
+[T3] T3 半包（拆成两次发送）
+   PASS
+
+[T4] T4 GC 实测（10000 次组包/拆包）
+   数组池写法分配: 3828.2 KB
+   朴素 new 写法分配: 4687.5 KB
+   节省比例: 18.3%
+   PASS
+
+=== 结果：4 PASS, 0 FAIL ===
+
+服务端日志佐证（server/p03.log）：
+  [gate] LoginReq account=hero_001  （T1 真实到达）
+  [gate] LoginReq account=probe     （Python 直连验证）
+
+说明：
+  - 所有断言均来自真实 TCP 连接、真实 skynet 服务端响应，无模拟数据。
+  - GC 数据用 GC.GetAllocatedBytesForCurrentThread() 在真实运行中测量。
+  - 协议为 Google.Protobuf 生成类 <-> Lua 标准 protobuf wire format 双向互通。
+  - 帧格式：2 字节大端 netpack 长度 + [协议号 2B 小端][body 长度 4B 小端][body]。
+
+--- WebSocket 端到端测试（同一次运行，21:41 GMT+8）---
+
+[T] WS 登录协议双向互通（ws:// 真实握手）
+   PASS
+[T] WS 连续 10 条消息
+   PASS
+
+=== WS 结果：2 PASS, 0 FAIL ===
+
+服务端日志佐证（server/p03.log）：
+  [ws] handshake id=4 url=/ws
+  [ws] LoginReq account=ws_hero
+  [ws] LoginReq account=u0 .. u9
+
+服务端监听佐证：
+  0.0.0.0:9000  tcp  (skynet pid=802)
+  0.0.0.0:9001  ws   (skynet pid=802)
+
+合计：TCP 4 PASS + WS 2 PASS = 6 PASS, 0 FAIL
+
+--- 最终复现验证（21:47 GMT+8）---
+
+TCP: 4 PASS, 0 FAIL（GC 复现：数组池 3828.1 KB vs 朴素 4687.5 KB，18.3%）
+WS:  2 PASS, 0 FAIL
+服务端: skynet pid=802 同时监听 9000(TCP) 与 9001(WS)
+结论: 数据可稳定复现，非偶然结果。
+
+--- 工程形态变更说明（21:58 GMT+8）---
+
+client/ 已从 .NET 8 控制台工程改造为真正的 Unity 2021.3.15f1c1 工程。
+本文件保留的是改造前的 .NET 8 基准数据（历史记录，仍为真实运行）；
+当前博客引用的数据以 unity-e2e.txt 为准：Unity 内 4 PASS / 0 FAIL，
+GC 数组池 1124.0 KB vs 朴素 1604.0 KB（省 29.9%）。

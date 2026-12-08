@@ -1,0 +1,14 @@
+# Unity 生成产物
+client/Library/
+client/Temp/
+client/Logs/
+client/UserSettings/
+client/obj/
+client/Bin/
+
+# 服务端运行日志
+server/p03.log
+
+# Python 缓存
+__pycache__/
+*.pyc
