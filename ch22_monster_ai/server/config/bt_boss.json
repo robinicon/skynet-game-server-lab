@@ -1,0 +1,42 @@
+{
+  "type": "selector",
+  "children": [
+    {
+      "type": "sequence",
+      "children": [
+        { "type": "cond", "name": "stunned" },
+        { "type": "action", "name": "do_stun" }
+      ]
+    },
+    {
+      "type": "sequence",
+      "children": [
+        { "type": "cond", "name": "low_hp" },
+        { "type": "action", "name": "flee" }
+      ]
+    },
+    {
+      "type": "sequence",
+      "children": [
+        { "type": "cond", "name": "in_range" },
+        { "type": "cond", "name": "skill_ready" },
+        { "type": "action", "name": "attack" }
+      ]
+    },
+    {
+      "type": "sequence",
+      "children": [
+        { "type": "cond", "name": "has_target" },
+        { "type": "action", "name": "approach_or_hold" }
+      ]
+    },
+    {
+      "type": "sequence",
+      "children": [
+        { "type": "cond", "name": "patrol_timeout" },
+        { "type": "action", "name": "patrol" }
+      ]
+    },
+    { "type": "action", "name": "idle" }
+  ]
+}
