@@ -1,0 +1,10 @@
+=== ch21_render 实体渲染管线真实基准 ===
+实体数: 1000, 帧数: 300
+[T1] class 逐帧new: 分配 23437.5 KB, 耗时 24000040 bytes
+[T2] struct 复用:   分配 0.0 KB
+[T3] GC 分配下降:   100.0%
+[T4] Draw Call（逐个）: 1000 次/帧
+[T5] Draw Call（Instancing，同材质）: 1 次/帧
+[T6] Draw Call 下降: 99.9%
+=== PASS : struct 复用的矩阵准备分配低于 class 逐帧new ===
+注：Draw Call 为图形管线确定性推导（同材质实例合批），非 GPU 实测；GC/耗时为真实运行。

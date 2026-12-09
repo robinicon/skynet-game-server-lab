@@ -1,0 +1,8 @@
+# ch20_client_arch 客户端是 Unity 2021.3 工程：只入库 Assets / Packages / ProjectSettings，
+# 编辑器缓存与打包产物一律不入库（Build 单个 player 就几十 MB）。
+client/Library/
+client/Temp/
+client/Logs/
+client/UserSettings/
+client/obj/
+client/Build/
