@@ -6,3 +6,7 @@ client/Logs/
 client/UserSettings/
 client/obj/
 client/Build/
+
+# 基准程序（bench/）的构建产物
+bench/bin/
+bench/obj/
